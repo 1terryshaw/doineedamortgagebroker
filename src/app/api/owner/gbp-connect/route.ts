@@ -32,6 +32,9 @@ async function handlePost(request: NextRequest) {
 
   const resolution = await resolveGoogleBusinessProfileUrl(body.gbpUrl);
   if (!resolution.ok) {
+    if (resolution.code === "share_google_link") {
+      return NextResponse.json({ ok: false, error: resolution.code, message: GBP_OWNER_MESSAGES[resolution.code] }, { status: 400 });
+    }
     return NextResponse.json({ ok: false, error: resolution.code, message: GBP_OWNER_MESSAGES[resolution.code] + HINT }, { status: 400 });
   }
 
