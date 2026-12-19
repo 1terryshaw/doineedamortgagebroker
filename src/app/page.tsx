@@ -96,7 +96,7 @@ export default async function HomePage() {
 
           <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
             {regions.map((region) => (
-              <Link
+              <Link prefetch={false}
                 key={region.province}
                 href={`/directory?region=${region.province}`}
                 className="group flex flex-col items-center rounded-xl border border-navy-100 bg-white p-4 text-center transition-all hover:border-teal-200 hover:shadow-md sm:p-5"
@@ -129,7 +129,7 @@ export default async function HomePage() {
           </div>
 
           <div className="mt-8 text-center">
-            <Link
+            <Link prefetch={false}
               href="/directory"
               className="inline-flex items-center gap-1 text-sm font-medium text-teal-600 transition-colors hover:text-teal-700"
             >
@@ -164,7 +164,7 @@ export default async function HomePage() {
 
             <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {specs.map((spec) => (
-                <Link
+                <Link prefetch={false}
                   key={spec.slug}
                   href={`/directory?type=${spec.slug}`}
                   className="group flex items-start gap-4 rounded-xl border border-navy-100 bg-white p-5 transition-all hover:border-teal-200 hover:shadow-md"
@@ -198,10 +198,10 @@ export default async function HomePage() {
                 reviews, and grow your business.
               </p>
               <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                <Link href="/directory" className="btn-primary px-8 py-3 text-base">
+                <Link prefetch={false} href="/directory" className="btn-primary px-8 py-3 text-base">
                   Browse the Directory
                 </Link>
-                <Link
+                <Link prefetch={false}
                   href="/about"
                   className="inline-flex items-center gap-1 text-sm font-medium text-navy-200 transition-colors hover:text-white"
                 >

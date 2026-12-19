@@ -101,14 +101,14 @@ export default async function OwnerPortalPage({ params, searchParams }: Props) {
       />
 
       <div className="mt-8 flex flex-wrap gap-3">
-        <Link
+        <Link prefetch={false}
           href={`/owner/${listing.slug}/edit`}
           className="inline-block px-6 py-3 rounded-lg text-white font-medium"
           style={{ backgroundColor: canonical.primaryColor }}
         >
           Edit your listing
         </Link>
-        <Link
+        <Link prefetch={false}
           href={`/listing/${listing.slug}`}
           className="inline-block px-6 py-3 rounded-lg border font-medium hover:bg-gray-50"
         >

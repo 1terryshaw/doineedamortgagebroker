@@ -80,9 +80,9 @@ export default async function UkTownPage({ params }: Props) {
       />
 
       <nav className="text-sm text-gray-500 mb-4" aria-label="Breadcrumb">
-        <Link href="/uk" className="hover:underline">UK Mortgage Brokers</Link>
+        <Link prefetch={false} href="/uk" className="hover:underline">UK Mortgage Brokers</Link>
         <span className="mx-2">/</span>
-        <Link href={`/uk/${county}`} className="hover:underline">{townData.county}</Link>
+        <Link prefetch={false} href={`/uk/${county}`} className="hover:underline">{townData.county}</Link>
         <span className="mx-2">/</span>
         <span className="text-gray-700">{townData.town}</span>
       </nav>

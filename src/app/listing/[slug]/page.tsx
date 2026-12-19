@@ -298,7 +298,7 @@ export default async function ListingPage({ params }: PageProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
           <ol className="flex items-center space-x-2 text-sm text-gray-500">
             <li>
-              <Link href="/" className="hover:text-teal-600 transition-colors">
+              <Link prefetch={false} href="/" className="hover:text-teal-600 transition-colors">
                 Home
               </Link>
             </li>
@@ -306,7 +306,7 @@ export default async function ListingPage({ params }: PageProps) {
               <span className="mx-1">/</span>
             </li>
             <li>
-              <Link
+              <Link prefetch={false}
                 href="/search"
                 className="hover:text-teal-600 transition-colors"
               >

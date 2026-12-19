@@ -43,7 +43,7 @@ export default function UkLayout({ children }: { children: React.ReactNode }) {
       {/* UK header — brand only, no US owner-login/search chrome */}
       <header className="border-b border-gray-200 bg-white">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link href="/uk" className="flex items-center gap-2">
+          <Link prefetch={false} href="/uk" className="flex items-center gap-2">
             <span
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-white text-sm font-bold"
               style={{ backgroundColor: UK_PRIMARY_COLOR }}
@@ -53,7 +53,7 @@ export default function UkLayout({ children }: { children: React.ReactNode }) {
             <span className="text-sm font-bold text-gray-900 sm:text-base">{UK_BRAND}</span>
           </Link>
           <nav className="flex items-center gap-2 text-sm sm:gap-5">
-            <Link href="/uk" className="text-gray-600 hover:text-gray-900">
+            <Link prefetch={false} href="/uk" className="text-gray-600 hover:text-gray-900">
               Find a Broker
             </Link>
             <a
@@ -108,10 +108,10 @@ export default function UkLayout({ children }: { children: React.ReactNode }) {
               </p>
             </div>
             <nav className="flex flex-wrap gap-4 text-sm text-gray-600">
-              <Link href="/uk" className="hover:text-gray-900">
+              <Link prefetch={false} href="/uk" className="hover:text-gray-900">
                 Home
               </Link>
-              <Link href="/uk/privacy" className="hover:text-gray-900">
+              <Link prefetch={false} href="/uk/privacy" className="hover:text-gray-900">
                 Privacy &amp; Marketing
               </Link>
               <a

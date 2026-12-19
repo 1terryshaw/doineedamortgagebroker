@@ -197,13 +197,13 @@ export default async function CityPage({ params }: PageProps) {
           <nav className="mb-6">
             <ol className="flex items-center gap-2 text-sm text-navy-300">
               <li>
-                <Link href="/" className="hover:text-white transition-colors">
+                <Link prefetch={false} href="/" className="hover:text-white transition-colors">
                   Home
                 </Link>
               </li>
               <li>/</li>
               <li>
-                <Link
+                <Link prefetch={false}
                   href="/search"
                   className="hover:text-white transition-colors"
                 >
@@ -226,7 +226,7 @@ export default async function CityPage({ params }: PageProps) {
           </p>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link
+            <Link prefetch={false}
               href={`/search?city=${city.slug}`}
               className="inline-flex items-center gap-2 rounded-lg bg-teal-500 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-teal-600"
             >
@@ -261,7 +261,7 @@ export default async function CityPage({ params }: PageProps) {
             </h2>
             <div className="mt-4 flex flex-wrap gap-2">
               {specializations.map((spec) => (
-                <Link
+                <Link prefetch={false}
                   key={spec.id}
                   href={`/${city.slug}/${spec.slug}`}
                   className="inline-flex items-center rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-[#0f2a4a] shadow-sm transition-all hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700"
@@ -317,7 +317,7 @@ export default async function CityPage({ params }: PageProps) {
             <p className="mt-2 text-sm text-gray-500">
               Check back soon or browse brokers in other cities.
             </p>
-            <Link
+            <Link prefetch={false}
               href="/search"
               className="mt-4 inline-flex items-center text-sm font-medium text-teal-600 hover:text-teal-700"
             >

@@ -43,7 +43,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         {/* Logo / Header */}
         <div className="text-center mb-8">
-          <Link href="/" className="inline-block">
+          <Link prefetch={false} href="/" className="inline-block">
             <h1 className="text-3xl font-bold text-white">
               Find Your{" "}
               <span className="text-teal-400">Mortgage Broker</span>
@@ -138,7 +138,7 @@ export default function LoginPage() {
           <div className="mt-6 text-center">
             <p className="text-navy-600 text-sm">
               Don&apos;t have an account?{" "}
-              <Link
+              <Link prefetch={false}
                 href="/signup"
                 className="text-teal-600 hover:text-teal-700 font-semibold"
               >

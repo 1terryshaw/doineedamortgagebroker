@@ -40,7 +40,7 @@ export default function ListingClaimCTA({
       <p className="text-sm text-gray-600 mt-1">
         Claim this listing to manage it and connect with customers.
       </p>
-      <Link
+      <Link prefetch={false}
         href={`/claim/${listingSlug}`}
         className="inline-block mt-3 px-4 py-2 rounded-lg text-white text-sm font-medium"
         style={{ backgroundColor: canonical.primaryColor }}

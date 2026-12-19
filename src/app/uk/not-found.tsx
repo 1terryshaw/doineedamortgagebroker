@@ -18,7 +18,7 @@ export default function UkNotFound() {
         We couldn&apos;t find that page. It may have moved, or the firm may not yet be
         published in our UK directory.
       </p>
-      <Link
+      <Link prefetch={false}
         href="/uk"
         className="inline-block mt-6 text-sm text-teal-700 hover:underline"
       >

@@ -27,7 +27,7 @@ export default function ListingClaimCTAClient({
     return (
       <div className="mt-8 bg-green-50 border border-green-200 rounded-lg p-6">
         <p className="font-semibold text-green-800">This is your listing</p>
-        <Link
+        <Link prefetch={false}
           href={`/owner/${slug}/edit`}
           className="inline-block mt-3 px-4 py-2 rounded-lg text-white text-sm font-medium"
           style={{ backgroundColor: canonical.primaryColor }}
