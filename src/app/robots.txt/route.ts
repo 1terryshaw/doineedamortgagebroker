@@ -7,6 +7,7 @@ export function GET() {
   // Same shape as doineedatutor (#1105).
   const body = `User-agent: *
 Allow: /
+Disallow: /claim
 
 Sitemap: ${SITE_URL}/sitemap.xml
 Sitemap: ${SITE_URL}/uk/sitemap.xml
