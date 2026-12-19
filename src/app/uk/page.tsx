@@ -59,7 +59,7 @@ export default async function UkIndexPage() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {counties.map((c) => (
-            <Link
+            <Link prefetch={false}
               key={c.county_slug}
               href={`/uk/${c.county_slug}`}
               className="flex items-center justify-between border rounded-lg px-4 py-3 bg-white hover:shadow-md hover:border-gray-300 transition-all"

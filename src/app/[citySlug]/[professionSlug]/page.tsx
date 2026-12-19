@@ -182,13 +182,13 @@ export default async function CitySpecializationPage({ params }: PageProps) {
           <nav className="mb-6">
             <ol className="flex flex-wrap items-center gap-2 text-sm text-navy-300">
               <li>
-                <Link href="/" className="hover:text-white transition-colors">
+                <Link prefetch={false} href="/" className="hover:text-white transition-colors">
                   Home
                 </Link>
               </li>
               <li>/</li>
               <li>
-                <Link
+                <Link prefetch={false}
                   href="/search"
                   className="hover:text-white transition-colors"
                 >
@@ -197,7 +197,7 @@ export default async function CitySpecializationPage({ params }: PageProps) {
               </li>
               <li>/</li>
               <li>
-                <Link
+                <Link prefetch={false}
                   href={`/${city.slug}`}
                   className="hover:text-white transition-colors"
                 >
@@ -228,7 +228,7 @@ export default async function CitySpecializationPage({ params }: PageProps) {
           </p>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link
+            <Link prefetch={false}
               href={`/${city.slug}`}
               className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white/20"
             >

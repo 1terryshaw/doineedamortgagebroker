@@ -25,7 +25,7 @@ export default async function ClaimErrorPage({ searchParams }: Props) {
           ? NAME_EMAIL_MESSAGE
           : "The verification link is invalid or has expired. Please try claiming your listing again."}
       </p>
-      <Link href="/search" className="text-blue-600 hover:underline">
+      <Link prefetch={false} href="/search" className="text-blue-600 hover:underline">
         Back to directory
       </Link>
     </div>

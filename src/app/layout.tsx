@@ -91,7 +91,7 @@ function Header() {
   return (
     <header className="sticky top-0 z-50 border-b border-navy-800 bg-navy-900/95 backdrop-blur supports-[backdrop-filter]:bg-navy-900/80">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-2 max-md:min-h-11 max-md:min-w-11">
+        <Link prefetch={false} href="/" className="flex items-center gap-2 max-md:min-h-11 max-md:min-w-11">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-500">
             <svg
               className="h-5 w-5 text-white"
@@ -113,19 +113,19 @@ function Header() {
         </Link>
 
         <nav className="hidden items-center gap-6 md:flex">
-          <Link href="/" className="nav-link">
+          <Link prefetch={false} href="/" className="nav-link">
             Home
           </Link>
-          <Link href="/search" className="nav-link">
+          <Link prefetch={false} href="/search" className="nav-link">
             Search
           </Link>
-          <Link href="/owner/login" className="nav-link">
+          <Link prefetch={false} href="/owner/login" className="nav-link">
             Owner Login
           </Link>
-          <Link href="/claim" className="nav-link">
+          <Link prefetch={false} href="/claim" className="nav-link">
             Claim Listing
           </Link>
-          <Link href="/owner/login" className="btn-primary text-sm">
+          <Link prefetch={false} href="/owner/login" className="btn-primary text-sm">
             Login
           </Link>
         </nav>
@@ -139,13 +139,13 @@ function Header() {
 function MobileMenuButton() {
   return (
     <div className="md:hidden">
-      <Link
+      <Link prefetch={false}
         href="/claim"
         className="mr-3 inline-flex min-h-11 min-w-11 items-center justify-center text-xs font-medium text-navy-200 hover:text-white"
       >
         Claim
       </Link>
-      <Link
+      <Link prefetch={false}
         href="/search"
         className="mr-3 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-navy-200 hover:text-white"
         aria-label="Search"
@@ -164,7 +164,7 @@ function MobileMenuButton() {
           />
         </svg>
       </Link>
-      <Link href="/owner/login" className="btn-primary min-h-11 px-3 py-1.5 text-xs">
+      <Link prefetch={false} href="/owner/login" className="btn-primary min-h-11 px-3 py-1.5 text-xs">
         Login
       </Link>
     </div>
@@ -177,7 +177,7 @@ function Footer() {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div className="sm:col-span-2 lg:col-span-1">
-            <Link href="/" className="flex items-center gap-2">
+            <Link prefetch={false} href="/" className="flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-500">
                 <svg
                   className="h-5 w-5 text-white"
@@ -206,17 +206,17 @@ function Footer() {
             </h3>
             <ul className="mt-4 space-y-2">
               <li>
-                <Link href="/search" className="footer-link">
+                <Link prefetch={false} href="/search" className="footer-link">
                   Find a Broker
                 </Link>
               </li>
               <li>
-                <Link href="/search?sort=rating" className="footer-link">
+                <Link prefetch={false} href="/search?sort=rating" className="footer-link">
                   Top Rated Brokers
                 </Link>
               </li>
               <li>
-                <Link href="/owner/login" className="footer-link">
+                <Link prefetch={false} href="/owner/login" className="footer-link">
                   Owner Login
                 </Link>
               </li>
@@ -230,7 +230,7 @@ function Footer() {
             <ul className="mt-4 space-y-2">
               {JURISDICTION.popularPlaces.map((place) => (
                 <li key={place.href}>
-                  <Link href={place.href} className="footer-link">
+                  <Link prefetch={false} href={place.href} className="footer-link">
                     {place.label}
                   </Link>
                 </li>
@@ -244,22 +244,22 @@ function Footer() {
             </h3>
             <ul className="mt-4 space-y-2">
               <li>
-                <Link href="/about" className="footer-link">
+                <Link prefetch={false} href="/about" className="footer-link">
                   About Us
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="footer-link">
+                <Link prefetch={false} href="/contact" className="footer-link">
                   Contact
                 </Link>
               </li>
               <li>
-                <Link href="/privacy" className="footer-link">
+                <Link prefetch={false} href="/privacy" className="footer-link">
                   Privacy Policy
                 </Link>
               </li>
               <li>
-                <Link href="/terms" className="footer-link">
+                <Link prefetch={false} href="/terms" className="footer-link">
                   Terms of Service
                 </Link>
               </li>

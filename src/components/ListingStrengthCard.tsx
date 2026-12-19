@@ -155,7 +155,7 @@ export default function ListingStrengthCard({
   // When provided, the card's CTAs enter inline edit mode (scrolling to the
   // given section anchor) instead of navigating to a separate edit page. Used
   // by the mortgage in-dashboard integration (TDL #620). Falls back to
-  // <Link href={editHref}> when absent (original donor behaviour).
+  // <Link prefetch={false} href={editHref}> when absent (original donor behaviour).
   onEdit?: (anchor: string) => void;
 }) {
   const { score, max, items } = health;
@@ -251,7 +251,7 @@ export default function ListingStrengthCard({
               Complete my listing →
             </button>
           ) : (
-            <Link
+            <Link prefetch={false}
               href={editHref}
               className="inline-block px-5 py-2.5 rounded-lg text-white text-sm font-semibold"
               style={{ backgroundColor: primaryColor }}
@@ -320,7 +320,7 @@ function ActionCard({
                 {actionLabel} →
               </button>
             ) : (
-              <Link href={href} className={emphasizedCls} style={emphasizedStyle}>
+              <Link prefetch={false} href={href} className={emphasizedCls} style={emphasizedStyle}>
                 {actionLabel} →
               </Link>
             )}

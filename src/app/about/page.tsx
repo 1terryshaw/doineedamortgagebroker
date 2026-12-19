@@ -65,7 +65,7 @@ export default function AboutPage() {
           {JURISDICTION.verifyTrailer}
         </p>
         <p className="mt-8">
-          <Link href="/contact" className="text-teal-600 underline">
+          <Link prefetch={false} href="/contact" className="text-teal-600 underline">
             Contact us
           </Link>{" "}
           to flag a stale or incorrect listing.

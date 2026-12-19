@@ -58,7 +58,7 @@ export default function ListingCard({
     [];
 
   return (
-    <Link
+    <Link prefetch={false}
       href={`/listing/${listing.slug}`}
       className="group block rounded-xl border border-gray-200 bg-white shadow-sm transition-all hover:shadow-md hover:border-teal-300"
     >

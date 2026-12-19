@@ -37,7 +37,7 @@ export default function Pagination({
     >
       <div className="flex-1">
         {currentPage > 1 ? (
-          <Link
+          <Link prefetch={false}
             href={buildHref(currentPage - 1)}
             className="inline-flex min-h-[44px] items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
@@ -52,7 +52,7 @@ export default function Pagination({
       <div className="text-sm text-gray-600">Page {currentPage}</div>
       <div className="flex-1 text-right">
         {hasMore ? (
-          <Link
+          <Link prefetch={false}
             href={buildHref(currentPage + 1)}
             className="inline-flex min-h-[44px] items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >

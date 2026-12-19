@@ -29,7 +29,7 @@ export default function ClaimLandingPage() {
         Find your brokerage in our directory and use the claim link on its listing page to verify
         ownership and manage your page.
       </p>
-      <Link href="/directory" className="btn-primary">
+      <Link prefetch={false} href="/directory" className="btn-primary">
         Browse the Directory
       </Link>
     </div>

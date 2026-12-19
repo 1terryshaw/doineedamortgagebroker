@@ -257,7 +257,7 @@ export default async function DirectoryPage({
       {chips.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-2">
           {chips.map((chip, i) => (
-            <Link
+            <Link prefetch={false}
               key={i}
               href={chip.href}
               className="inline-flex items-center rounded-full bg-blue-50 px-3 py-1 text-sm text-blue-700 hover:bg-blue-100"
@@ -266,7 +266,7 @@ export default async function DirectoryPage({
               <span className="ml-2 text-blue-500">×</span>
             </Link>
           ))}
-          <Link
+          <Link prefetch={false}
             href="/directory"
             className="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-sm text-gray-700 hover:bg-gray-200"
           >
@@ -279,7 +279,7 @@ export default async function DirectoryPage({
         {listings.length === 0 ? (
           <div className="rounded-lg border border-gray-200 bg-white p-8 text-center">
             <p className="text-gray-600">No brokers match your filters.</p>
-            <Link
+            <Link prefetch={false}
               href="/directory"
               className="mt-3 inline-block text-blue-600 hover:underline"
             >
