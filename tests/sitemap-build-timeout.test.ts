@@ -182,7 +182,12 @@ test("forced 57014 from getDirectoryRegions does not throw through fallback help
     fallbackDirectoryRegions: () => Array<{ province: string; name: string; cities: unknown[] }>;
   };
   const regions = hub.fallbackDirectoryRegions();
-  assert.ok(regions.length >= 50);
-  assert.ok(regions.some((r) => r.province === "AZ"));
-  assert.deepEqual(regions.find((r) => r.province === "AZ")?.cities, []);
+  if (process.env.NEXT_PUBLIC_COUNTRY === "CA") {
+    assert.equal(regions.length, 13);
+    assert.deepEqual(regions.find((r) => r.province === "ON")?.cities, []);
+  } else {
+    assert.ok(regions.length >= 50);
+    assert.ok(regions.some((r) => r.province === "AZ"));
+    assert.deepEqual(regions.find((r) => r.province === "AZ")?.cities, []);
+  }
 });
