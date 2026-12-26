@@ -5,19 +5,24 @@ import { listPhotosForListing } from "@/lib/listing-photos";
 import OwnerEditForm from "@/components/OwnerEditForm";
 import { addressEditClass, addressEditAllowed } from "@/lib/owner-location-edit";
 import { getOwnerGbpStatus } from "@/lib/owner-gbp-status";
+import { handOffIfCentralOnly } from "@/lib/owner-surface";
 
 export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }
 
 export const metadata: Metadata = {
   title: "Edit Listing",
 };
 
-export default async function OwnerEditPage({ params }: Props) {
+export default async function OwnerEditPage({ params, searchParams }: Props) {
   const { slug } = await params;
+  // One Owner Dashboard: with owner_surface_mode central_only this page hands off into the central
+  // dashboard, query string carried. It renders below for in_site or a central_fallback landing.
+  await handOffIfCentralOnly("edit", (await searchParams) ?? {});
   const result = await verifyOwnerAccess(slug);
 
   if (!result) {
