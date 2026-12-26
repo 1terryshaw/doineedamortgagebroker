@@ -3,6 +3,7 @@ import { supabaseAdmin, LISTINGS_TABLE } from "@/lib/supabase-admin";
 import { setAuthCookie } from "@/lib/auth";
 import { SITE_URL } from "@/lib/constants";
 import { isOwnerSessionRevoked } from "@/lib/owner-session-guard";
+import { centralHandoffPath, ownerSurfaceMode } from "@/lib/owner-surface";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,12 @@ export async function GET(request: NextRequest) {
     .update({ owner_last_action_at: new Date().toISOString() })
     .eq("id", listing.id);
 
-  const response = NextResponse.redirect(`${SITE_URL}/owner/${slug}`);
+  // One Owner Dashboard: under central_only a sign-in lands in the central dashboard.
+  const response = NextResponse.redirect(
+    (await ownerSurfaceMode()) === "central_only"
+      ? `${SITE_URL}${centralHandoffPath("dashboard")}`
+      : `${SITE_URL}/owner/${slug}`,
+  );
   setAuthCookie(response, token, slug);
   return response;
 }

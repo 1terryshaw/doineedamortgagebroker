@@ -16,6 +16,7 @@ import { deriveNextStep } from "@/lib/owner-next-step";
 import { addressEditClass, addressEditAllowed } from "@/lib/owner-location-edit";
 import ReviewKit from "@/components/ReviewKit";
 import { buildReviewKit, reviewKitPlaceId } from "@/lib/review-kit";
+import { handOffIfCentralOnly } from "@/lib/owner-surface";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -31,6 +32,9 @@ export const metadata: Metadata = {
 
 export default async function OwnerPortalPage({ params, searchParams }: Props) {
   const { slug } = await params;
+  // One Owner Dashboard: with owner_surface_mode central_only this page hands off into the central
+  // dashboard, query string carried. It renders below for in_site or a central_fallback landing.
+  await handOffIfCentralOnly("dashboard", (await searchParams) ?? {});
   const saved = (await searchParams).saved === "1"; // owner-journey-friction-fix-v1
   const result = await verifyOwnerAccess(slug);
 
