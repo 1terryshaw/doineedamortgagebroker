@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { Metadata } from "next";
 import Link from "next/link";
+import { inquiryRecipient } from "@/lib/inquiry-guard";
+import { COUNTRY } from "@/lib/country";
 import { verifyOwnerAccess } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { listPhotosForListing } from "@/lib/listing-photos";
@@ -73,13 +75,16 @@ export default async function OwnerPortalPage({ params, searchParams }: Props) {
     },
   );
 
-  // Owner leads (replaces the deprecated /dashboard inquiries view, TDL #607).
-  const { data: leads } = await supabaseAdmin
-    .from("mortgage_inquiries")
-    .select("id, sender_name, sender_email, message, created_at")
-    .eq("listing_id", listing.id)
-    .order("created_at", { ascending: false })
-    .limit(50);
+  const canViewInquiries =
+    result.listing.country === COUNTRY && inquiryRecipient(result.listing) !== null;
+  const { data: leads } = canViewInquiries
+    ? await supabaseAdmin
+        .from("mortgage_inquiries")
+        .select("id, sender_name, sender_email, message, created_at")
+        .eq("listing_id", listing.id)
+        .order("created_at", { ascending: false })
+        .limit(50)
+    : { data: null };
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-12">
@@ -142,10 +147,12 @@ export default async function OwnerPortalPage({ params, searchParams }: Props) {
         />
       </div>
 
-      <div className="mt-10">
-        <h2 className="text-lg font-semibold text-[#1B2A4A] mb-3">Inquiries</h2>
-        <OwnerLeads listingId={listing.id} initialLeads={leads ?? []} />
-      </div>
+      {canViewInquiries && (
+        <div className="mt-10">
+          <h2 className="text-lg font-semibold text-[#1B2A4A] mb-3">Inquiries</h2>
+          <OwnerLeads leads={leads ?? []} />
+        </div>
+      )}
     </div>
   );
 }

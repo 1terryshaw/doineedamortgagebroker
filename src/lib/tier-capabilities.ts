@@ -90,11 +90,26 @@ const TIER_ALIASES: Record<string, TierSlug> = {
   claimed: "free",
 };
 
+// The current pricing cards include inbox delivery. Recognize their IDs and
+// billing spellings for this capability only, without changing other features.
+const INQUIRY_PLANS = new Set([
+  "leads_plus",
+  "sales_team",
+  "agentic",
+  "agentic_growth_engine",
+  "agentic_workforce",
+  "sales_team_agentic_workforce",
+]);
+
 export function can(
   tier: TierSlug | string | null | undefined,
   capability: Capability
 ): boolean {
-  if (!tier) return false;
+  if (typeof tier !== "string" || !tier) return false;
+  if (capability === "lead_forwarding") {
+    tier = tier.trim().toLowerCase().replace(/ \+ |[ -]/g, "_");
+    if (INQUIRY_PLANS.has(tier)) return true;
+  }
   const resolved = TIER_ALIASES[tier] || tier;
   const caps = TIER_CAPABILITIES[resolved as TierSlug];
   if (!caps) return false;

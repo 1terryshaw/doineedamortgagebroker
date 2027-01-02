@@ -1,4 +1,4 @@
-// TDL #1296 / legacy-inquiry-obs (donor v-obs1): delivery observability for the free forward-lead path.
+// TDL #1296 / legacy-inquiry-obs (donor v-obs1): delivery observability for paid inquiry forwarding.
 // Records notified_at / notification_status / provider_message_id / notified_to_kind on the *_inquiries row and
 // emails the operator ([INQUIRY-ALERT], no consumer PII in the subject) when a send failed. Never changes WHO receives mail.
 import { createServiceRoleClient } from "@/lib/supabase/server";

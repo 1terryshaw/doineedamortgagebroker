@@ -2,8 +2,8 @@ import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import Link from "next/link";
 import { createServerSupabaseClient, createServiceRoleClient } from "@/lib/supabase/server";
-import { SITE_NAME, SITE_URL, INQUIRY_NO_EMAIL_POLICY } from "@/lib/constants";
-import { hasDeliverableEmail, effectiveForwardEmail } from "@/lib/inquiry-guard";
+import { SITE_NAME, SITE_URL } from "@/lib/constants";
+import { INQUIRY_COLUMNS, inquiryRecipient, isInquiryClaimed } from "@/lib/inquiry-guard";
 import { COUNTRY } from "@/lib/country";
 import { getPhotoUrls } from "@/lib/listing-media";
 import { listPhotosForListing } from "@/lib/listing-photos";
@@ -56,9 +56,7 @@ const LISTING_SELECT = `
   )
 `;
 
-type ListingWithGate = Listing & { owner_email_deliverable?: boolean };
-
-async function getListing(slug: string): Promise<ListingWithGate | null> {
+async function getListing(slug: string): Promise<Listing | null> {
   const supabase = await createServerSupabaseClient();
 
   const { data, error } = await supabase
@@ -80,19 +78,6 @@ async function getListing(slug: string): Promise<ListingWithGate | null> {
 
   if (error || !data) return null;
 
-  // INQUIRY GATE (TDL #1267). owner_email is NOT in LISTING_SELECT: this read runs as anon
-  // (or authenticated), and neither role holds SELECT on it (fleet-secret-column-wave2-v1).
-  // It is read here with the service-role client and reduced to a boolean; the address
-  // never reaches the page props. Gate semantics unchanged (effectiveForwardEmail).
-  const svc = await createServiceRoleClient();
-  const { data: gate } = await svc
-    .from("mortgage_listings")
-    .select("owner_email")
-    .eq("id", (data as unknown as { id: string }).id)
-    .maybeSingle();
-  const owner_email_deliverable =
-    effectiveForwardEmail({ owner_email: (gate as { owner_email?: string | null } | null)?.owner_email ?? null }) !== null;
-
   // Cast through `unknown`: the explicit projection yields a precise row shape,
   // while the Listing type over-declares a few fields that are not DB columns
   // (enrichment_status/enrichment_data/premium_tier/premium_expires_at/status —
@@ -112,8 +97,7 @@ async function getListing(slug: string): Promise<ListingWithGate | null> {
     postal_code: streetPublic ? row.postal_code : null,
     latitude: pinOk ? row.latitude : null,
     longitude: pinOk ? row.longitude : null,
-    owner_email_deliverable,
-  } as ListingWithGate;
+  } as Listing;
 }
 
 export async function generateMetadata({
@@ -163,6 +147,20 @@ export default async function ListingPage({ params }: PageProps) {
 
   if (!listing) {
     notFound();
+  }
+
+  // Only the service role can read owner_email. Keep it out of public props.
+  const claimed = isInquiryClaimed(listing);
+  let canInquire = false;
+  if (claimed) {
+    const svc = await createServiceRoleClient();
+    const { data: gate, error } = await svc
+      .from("mortgage_listings")
+      .select(INQUIRY_COLUMNS)
+      .eq("country", COUNTRY)
+      .eq("id", listing.id)
+      .maybeSingle();
+    canInquire = !error && inquiryRecipient(gate) !== null;
   }
 
   // Supplementary AI enrichment (fail-open: null on any error => page renders normally).
@@ -231,6 +229,12 @@ export default async function ListingPage({ params }: PageProps) {
       ? allImageUrls
       : undefined;
 
+  const contactMethods = [
+    listing.phone && `by phone at ${listing.phone}`,
+    listing.website && "through their website",
+    canInquire && "through the inquiry form on this page",
+  ].filter(Boolean);
+
   const faqItems = [
     {
       question: `What mortgage services does ${listing.name} offer?`,
@@ -246,19 +250,13 @@ export default async function ListingPage({ params }: PageProps) {
     },
     {
       question: `How do I contact ${listing.name}?`,
-      answer: [
-        listing.phone ? `by phone at ${listing.phone}` : null,
-        listing.website ? `through their website` : null,
-        `or by filling out the inquiry form on this page`,
-      ]
-        .filter(Boolean)
-        .join(", ")
-        .replace(/,([^,]*)$/, ", or$1")
-        .replace(/^/, `You can reach ${listing.name} `) + ".",
+      answer: contactMethods.length
+        ? `You can reach ${listing.name} ${contactMethods.join(" or ")}.`
+        : "No contact information is available on this page.",
     },
     {
       question: `Is ${listing.name} accepting new clients?`,
-      answer: `To find out if ${listing.name} is currently accepting new clients, we recommend reaching out directly using the contact information on this page or submitting an inquiry through our form.`,
+      answer: `Please contact ${listing.name} directly to confirm whether they are accepting new clients.`,
     },
     {
       question: `What do clients say about ${listing.name}?`,
@@ -517,45 +515,36 @@ export default async function ListingPage({ params }: PageProps) {
             {/* FAQ Section */}
             <FAQSection items={faqItems} />
 
-            {/* Inquiry Form */}
-            <div
-              id="inquiry-form"
-              className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sm:p-8"
-            >
-              {listing.owner_email_deliverable === true ||
-              hasDeliverableEmail({ email: listing.email ?? null }) ||
-              INQUIRY_NO_EMAIL_POLICY === "capture" ? (
-                <>
-                  <h2 className="text-xl font-semibold text-[#1B2A4A] mb-4">
-                    Send an Inquiry
-                  </h2>
-                  <p className="text-gray-600 mb-6">
-                    Interested in working with {listing.name}? Fill out
-                    the form below and they will get back to you shortly.
-                  </p>
-                  <InquiryForm
-                    listingId={listing.id}
-                    brokerName={listing.name}
-                  />
-                </>
-              ) : (
-                <>
-                  <h2 className="text-xl font-semibold text-[#1B2A4A] mb-2">
-                    Is this your business?
-                  </h2>
-                  <p className="text-gray-600 mb-5">
-                    Claim this listing to manage your profile and receive
-                    customer inquiries directly.
-                  </p>
-                  <a
-                    href={`/claim/${listing.slug}`}
-                    className="inline-flex items-center rounded-lg bg-[#1B2A4A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#152238] transition-colors"
-                  >
-                    Claim this listing &rarr;
-                  </a>
-                </>
-              )}
-            </div>
+            {canInquire ? (
+              <div
+                id="inquiry-form"
+                className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sm:p-8"
+              >
+                <h2 className="text-xl font-semibold text-[#1B2A4A] mb-4">
+                  Send an Inquiry
+                </h2>
+                <p className="text-gray-600 mb-6">
+                  Interested in working with {listing.name}? Fill out
+                  the form below and they will get back to you shortly.
+                </p>
+                <InquiryForm listingId={listing.id} brokerName={listing.name} />
+              </div>
+            ) : listing.is_claimed === false && (
+              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sm:p-8">
+                <h2 className="text-xl font-semibold text-[#1B2A4A] mb-2">
+                  Is this your business?
+                </h2>
+                <p className="text-gray-600 mb-5">
+                  Claim this listing to manage your profile.
+                </p>
+                <a
+                  href={`/claim/${listing.slug}`}
+                  className="inline-flex items-center rounded-lg bg-[#1B2A4A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#152238] transition-colors"
+                >
+                  Claim your free listing here
+                </a>
+              </div>
+            )}
           </div>
 
           {/* Sidebar */}
@@ -652,13 +641,14 @@ export default async function ListingPage({ params }: PageProps) {
                 )}
               </div>
 
-              {/* CTA Button */}
-              <a
-                href="#inquiry-form"
-                className="mt-6 block w-full text-center px-6 py-3 bg-[#1B2A4A] text-white font-semibold rounded-lg hover:bg-[#152238] transition-colors"
-              >
-                Contact This Broker
-              </a>
+              {canInquire && (
+                <a
+                  href="#inquiry-form"
+                  className="mt-6 block w-full text-center px-6 py-3 bg-[#1B2A4A] text-white font-semibold rounded-lg hover:bg-[#152238] transition-colors"
+                >
+                  Contact This Broker
+                </a>
+              )}
             </div>
           </div>
         </div>
