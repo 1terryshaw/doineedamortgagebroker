@@ -26,11 +26,10 @@ export function isValidEmail(email?: string | null): boolean {
 
 // Service role only. Never include owner_email in the public listing projection.
 export const INQUIRY_COLUMNS =
-  "id, slug, name, owner_email, is_claimed, claimed, is_active, is_published, tier, subscription_tier";
+  "id, slug, name, owner_email, is_claimed, is_active, is_published, tier, subscription_tier";
 
 interface InquiryListing {
   is_claimed?: boolean | null;
-  claimed?: boolean | null;
   is_active?: boolean | null;
   is_published?: boolean | null;
   owner_email?: string | null;
@@ -38,9 +37,10 @@ interface InquiryListing {
   subscription_tier?: string | null;
 }
 
-// Claim verification writes is_claimed. Use the legacy flag only when absent.
+// A pending claim can already have an owner_email. Only verification sets
+// is_claimed, so a legacy claimed flag cannot fill in a missing value.
 export function isInquiryClaimed(listing: InquiryListing): boolean {
-  return (listing.is_claimed ?? listing.claimed) === true;
+  return listing.is_claimed === true;
 }
 
 // A paid subscription is required even when the operational tier looks paid.

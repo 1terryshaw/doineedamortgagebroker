@@ -529,7 +529,7 @@ export default async function ListingPage({ params }: PageProps) {
                 </p>
                 <InquiryForm listingId={listing.id} brokerName={listing.name} />
               </div>
-            ) : !claimed && (
+            ) : listing.is_claimed === false && (
               <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sm:p-8">
                 <h2 className="text-xl font-semibold text-[#1B2A4A] mb-2">
                   Is this your business?

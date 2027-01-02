@@ -35,12 +35,14 @@ function database(privileged: boolean) {
     from(table: string) {
       calls.push(table);
       const filters: Record<string, unknown> = {};
+      let ownerLookup = false;
       return {
         select(columns: string) {
           if (table === "mortgage_listings") {
             if (!privileged) assert.doesNotMatch(columns, /\bowner_email\b/);
+            else if (columns === "*") ownerLookup = true;
             else assert.deepEqual(columns.split(/,\s*/).sort(), [
-              "claimed", "id", "is_active", "is_claimed", "is_published",
+              "id", "is_active", "is_claimed", "is_published",
               "name", "owner_email", "slug", "subscription_tier", "tier",
             ]);
           }
@@ -59,10 +61,16 @@ function database(privileged: boolean) {
           return this;
         },
         single() {
+          if (table === "owner_session_meta") return { data: { revoked_at: null } };
           if (table === "mortgage_email_templates") return { data: { subject: "Inquiry", html_body: "Body" } };
           if (table === "mortgage_inquiries") return { data: { id: "new" } };
           assert.equal(table, "mortgage_listings");
-          assert.equal(filters.country, paid.country);
+          if (ownerLookup) {
+            assert.equal(filters.slug, paid.slug);
+            assert.equal(filters.owner_auth_token, "fixture");
+          } else {
+            assert.equal(filters.country, paid.country);
+          }
           assert.ok(filters.id === paid.id || filters.slug === paid.slug);
           if (!privileged) return { data: { ...row, owner_email: undefined } };
           return { data: row, error: lookupError ? { message: "lookup failed" } : null };
@@ -93,11 +101,10 @@ mockModule("../src/lib/email/sender", {
   },
 });
 mockModule("../src/lib/inquiry-delivery", { recordDelivery: () => calls.push("delivery") });
-mockModule("../src/lib/auth", {
-  getActiveOwnerAuth: () => ({ slug: paid.slug, token: "fixture" }),
-  verifyOwnerAccess: () => ({ listing: row }),
+// Exercise the real owner lookup and its projection, including secret stripping.
+mockModule("next/headers", {
+  cookies: () => ({ get: () => ({ value: paid.slug + ":fixture" }) }),
 });
-mockModule("next/headers", { cookies: () => ({}) });
 mockModule("../src/lib/knowledge", { getEnrichment: () => null });
 mockModule("../src/lib/listing-photos", { listPhotosForListing: () => ({ photos: [] }) });
 mockModule("../src/lib/owner-surface", { handOffIfCentralOnly: () => null });
@@ -122,6 +129,7 @@ const denied = {
   "unknown subscription": { subscription_tier: "mystery" },
   "unknown operational tier": { tier: "unknown" },
   "paid but unclaimed": { is_claimed: false, claimed: true },
+  "missing verification despite legacy claim": { is_claimed: null, claimed: true },
   "payment hold": { tier: "payment_hold" },
   "payment review": { tier: "payment_error_review" },
   "subscription review": { subscription_tier: "payment_error_review" },
@@ -158,12 +166,12 @@ test("missing listing or error even with partial data fails closed", async () =>
   assert.deepEqual(sent, []);
 });
 
-test("lead plans support legacy claims and current pricing IDs", () => {
+test("verified claims support legacy plans and current pricing IDs", () => {
   for (const subscription_tier of [
     "reviews", "reviews_plus", "leads_plus", "website", "growth", "sales-team",
     "sales_team", "agentic", "agentic-growth-engine", "Sales Team + Agentic Workforce",
   ]) {
-    assert.equal(inquiryRecipient({ ...paid, subscription_tier, is_claimed: null, claimed: true }),
+    assert.equal(inquiryRecipient({ ...paid, subscription_tier }),
       paid.owner_email.trim(), subscription_tier);
   }
 });
@@ -203,5 +211,13 @@ test("owner portal and API stop reading historical details after downgrade", asy
   row = { ...paid, subscription_tier: "free" };
   assert.doesNotMatch(renderToStaticMarkup(await ownerPage(props)), /saved@client.test|Inquiries/);
   assert.equal((await GET()).status, 403);
+  assert.ok(!calls.includes("mortgage_inquiries"));
+});
+
+test("owner page hides details when verification or country is missing", async () => {
+  for (const overrides of [{ is_claimed: null, claimed: true }, { country: null }]) {
+    row = { ...paid, ...overrides };
+    assert.doesNotMatch(renderToStaticMarkup(await ownerPage(props)), />Inquiries</);
+  }
   assert.ok(!calls.includes("mortgage_inquiries"));
 });
