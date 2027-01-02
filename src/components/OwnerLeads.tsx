@@ -1,8 +1,3 @@
-"use client";
-
-import { useState, useEffect } from "react";
-import { createClient } from "@/lib/supabase/client";
-
 interface Lead {
   id: string;
   sender_name: string | null;
@@ -12,39 +7,9 @@ interface Lead {
   [key: string]: unknown;
 }
 
-// Owner portal leads list with the TDL #607 realtime hook preserved verbatim:
-// channel "inquiries-realtime" on mortgage_inquiries INSERT, reading sender_name/
-// sender_email (NOT name/email — the #607 column fix).
-export default function OwnerLeads({
-  listingId,
-  initialLeads,
-}: {
-  listingId: string;
-  initialLeads: Lead[];
-}) {
-  const [leads, setLeads] = useState<Lead[]>(initialLeads);
-
-  useEffect(() => {
-    const supabase = createClient();
-    const channel = supabase
-      .channel("inquiries-realtime")
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "mortgage_inquiries" },
-        (payload) => {
-          const newLead = payload.new as Lead & { listing_id?: string };
-          if (newLead.listing_id === listingId) {
-            setLeads((prev) => [newLead, ...prev]);
-          }
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [listingId]);
-
+// Render only the server-authorized snapshot. A browser subscription would
+// bypass the current subscription check after a downgrade.
+export default function OwnerLeads({ leads }: { leads: Lead[] }) {
   if (leads.length === 0) {
     return <p className="text-gray-500 text-sm">No inquiries yet.</p>;
   }

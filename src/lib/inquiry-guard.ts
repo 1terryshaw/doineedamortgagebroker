@@ -1,7 +1,10 @@
 // lib/inquiry-guard.ts
 // Canonical inquiry guard for the empire (TDL #455). Do not fork per-vertical.
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { can } from "./tier-capabilities";
+
+const EMAIL_RE = /^[^\s@<>,;:\\"]+@[^\s@]+\.[^\s@]+$/;
+const DOMAIN_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
 // Scraper placeholders / known junk — treat as "no email".
 const JUNK_EMAILS = new Set([
@@ -10,32 +13,57 @@ const JUNK_EMAILS = new Set([
 ]);
 
 export function isValidEmail(email?: string | null): boolean {
-  if (!email) return false;
+  if (typeof email !== "string" || /[\r\n]/.test(email)) return false;
   const e = email.trim().toLowerCase();
-  if (!EMAIL_RE.test(e)) return false;
+  if (e.length > 254 || !EMAIL_RE.test(e)) return false;
+  const [local, domain] = e.split("@");
+  if (local.length > 64 || local.startsWith(".") || local.endsWith(".") || local.includes("..")) return false;
+  if (!domain.split(".").every((label) => DOMAIN_LABEL.test(label))) return false;
   if (JUNK_EMAILS.has(e)) return false;
   if (e.endsWith("@doe.com") || e.endsWith("@example.com")) return false;
   return true;
 }
 
-// The address an inquiry would actually forward to: validated owner_email first,
-// then the validated scraped `email`, else null. The route forwards to THIS,
-// never to `owner_email || email` (the scraped-placeholder vector).
-export function effectiveForwardEmail(
-  listing?: { owner_email?: string | null; email?: string | null } | null,
-): string | null {
-  const owner = listing?.owner_email?.trim() ?? null;
-  if (isValidEmail(owner)) return owner;
-  const scraped = listing?.email?.trim() ?? null;
-  if (isValidEmail(scraped)) return scraped;
-  return null;
+// Service role only. Never include owner_email in the public listing projection.
+export const INQUIRY_COLUMNS =
+  "id, slug, name, owner_email, is_claimed, claimed, is_active, is_published, tier, subscription_tier";
+
+interface InquiryListing {
+  is_claimed?: boolean | null;
+  claimed?: boolean | null;
+  is_active?: boolean | null;
+  is_published?: boolean | null;
+  owner_email?: string | null;
+  tier?: string | null;
+  subscription_tier?: string | null;
 }
 
-// A listing can receive a forwarded inquiry only if a forwarding address validates.
-export function hasDeliverableEmail(
-  listing?: { owner_email?: string | null; email?: string | null } | null,
-): boolean {
-  return effectiveForwardEmail(listing) !== null;
+// Claim verification writes is_claimed. Use the legacy flag only when absent.
+export function isInquiryClaimed(listing: InquiryListing): boolean {
+  return (listing.is_claimed ?? listing.claimed) === true;
+}
+
+// A paid subscription is required even when the operational tier looks paid.
+// Only known normal operational values can coexist with that subscription.
+// This rejects paused, payment_hold, payment_error_review and future holds.
+export function inquiryRecipient(listing?: InquiryListing | null): string | null {
+  if (
+    !listing ||
+    !isInquiryClaimed(listing) ||
+    listing.is_active !== true ||
+    listing.is_published !== true ||
+    !can(listing.subscription_tier, "lead_forwarding")
+  ) return null;
+
+  const tier = listing.tier;
+  if (
+    tier != null &&
+    !["seed", "free", "claimed"].includes(tier) &&
+    !can(tier, "lead_forwarding")
+  ) return null;
+
+  const owner = listing.owner_email;
+  return typeof owner === "string" && isValidEmail(owner) ? owner.trim() : null;
 }
 
 // Heuristic: the random-token bot signature (no spaces, long, mixed-case, vowel-starved).

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import OwnerEditForm from "@/components/OwnerEditForm";
 import ListingStrengthCard from "@/components/ListingStrengthCard";
@@ -37,36 +37,18 @@ interface Listing {
   [key: string]: unknown;
 }
 
-interface Inquiry {
-  id: string;
-  listing_id: string;
-  sender_name: string;
-  sender_email: string;
-  message: string | null;
-  status: string;
-  created_at: string;
-  [key: string]: unknown;
-}
-
 interface DashboardClientProps {
   user: { id: string; email: string };
   listings: Listing[];
-  inquiries: Inquiry[];
   photosByListing?: Record<string, PhotoBundle>;
 }
 
 export default function DashboardClient({
   user,
   listings: initialListings,
-  inquiries: initialInquiries,
   photosByListing = {},
 }: DashboardClientProps) {
-  const [activeTab, setActiveTab] = useState<"listings" | "inquiries">(
-    "listings"
-  );
   const [listings, setListings] = useState<Listing[]>(initialListings);
-  const [inquiries, setInquiries] =
-    useState<Inquiry[]>(initialInquiries);
   const [editingListing, setEditingListing] = useState<Listing | null>(null);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
@@ -75,36 +57,6 @@ export default function DashboardClient({
   const [searchResults, setSearchResults] = useState<Listing[]>([]);
   const [searching, setSearching] = useState(false);
   const [claiming, setClaiming] = useState<string | null>(null);
-
-  // Real-time subscription for inquiries
-  useEffect(() => {
-    if (listings.length === 0) return;
-
-    const supabase = createClient();
-    const listingIds = listings.map((l) => l.id);
-
-    const channel = supabase
-      .channel("inquiries-realtime")
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "mortgage_inquiries",
-        },
-        (payload) => {
-          const newInquiry = payload.new as Inquiry;
-          if (listingIds.includes(newInquiry.listing_id)) {
-            setInquiries((prev) => [newInquiry, ...prev]);
-          }
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [listings]);
 
   const handleSearch = async () => {
     if (!searchQuery.trim()) return;
@@ -238,8 +190,7 @@ export default function DashboardClient({
             </h2>
             <p className="mt-2 text-navy-500 max-w-md mx-auto">
               Search for your brokerage below to claim and manage your listing.
-              Once claimed, you can edit your information and respond to
-              inquiries.
+              Once claimed, you can edit your information.
             </p>
           </div>
 
@@ -307,35 +258,9 @@ export default function DashboardClient({
           </div>
         </div>
       ) : (
-        /* ========== Has Listings - Tabs ========== */
-        <>
-          {/* Tab Bar */}
-          <div className="flex gap-1 bg-navy-100 rounded-xl p-1 mb-6">
-            <button
-              onClick={() => setActiveTab("listings")}
-              className={`flex-1 py-2.5 px-4 text-sm font-semibold rounded-lg transition ${
-                activeTab === "listings"
-                  ? "bg-white text-navy-900 shadow-sm"
-                  : "text-navy-500 hover:text-navy-700"
-              }`}
-            >
-              My Listings ({listings.length})
-            </button>
-            <button
-              onClick={() => setActiveTab("inquiries")}
-              className={`flex-1 py-2.5 px-4 text-sm font-semibold rounded-lg transition ${
-                activeTab === "inquiries"
-                  ? "bg-white text-navy-900 shadow-sm"
-                  : "text-navy-500 hover:text-navy-700"
-              }`}
-            >
-              Inquiries ({inquiries.length})
-            </button>
-          </div>
-
-          {/* My Listings Tab */}
-          {activeTab === "listings" && (
-            <div className="space-y-4">
+        <section>
+          <h2 className="mb-6 font-semibold">My Listings ({listings.length})</h2>
+          <div className="space-y-4">
               {listings.map((listing) => (
                 <div
                   key={listing.id}
@@ -502,137 +427,9 @@ export default function DashboardClient({
                   </div>
                 )}
               </div>
-            </div>
-          )}
-
-          {/* Inquiries Tab */}
-          {activeTab === "inquiries" && (
-            <div className="bg-white rounded-2xl shadow-sm border border-navy-100 overflow-hidden">
-              {inquiries.length === 0 ? (
-                <div className="p-8 text-center">
-                  <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-navy-50 mb-4">
-                    <svg
-                      className="w-8 h-8 text-navy-300"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth={2}
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
-                      />
-                    </svg>
-                  </div>
-                  <h3 className="text-lg font-semibold text-navy-900">
-                    No inquiries yet
-                  </h3>
-                  <p className="mt-1 text-navy-500 text-sm">
-                    When potential clients contact you through your listing,
-                    their inquiries will appear here.
-                  </p>
-                </div>
-              ) : (
-                <div className="divide-y divide-navy-100">
-                  {/* Table Header - hidden on mobile */}
-                  <div className="hidden sm:grid grid-cols-12 gap-4 px-6 py-3 bg-navy-50 text-xs font-semibold text-navy-500 uppercase tracking-wider">
-                    <div className="col-span-3">Name</div>
-                    <div className="col-span-3">Email</div>
-                    <div className="col-span-3">Date</div>
-                    <div className="col-span-3">Status</div>
-                  </div>
-
-                  {inquiries.map((inquiry) => (
-                    <div
-                      key={inquiry.id}
-                      className="px-6 py-4 hover:bg-navy-50/50 transition"
-                    >
-                      {/* Mobile layout */}
-                      <div className="sm:hidden space-y-2">
-                        <div className="flex items-start justify-between">
-                          <div>
-                            <p className="font-semibold text-navy-900">
-                              {inquiry.sender_name}
-                            </p>
-                            <p className="text-sm text-navy-500">
-                              {inquiry.sender_email}
-                            </p>
-                          </div>
-                          <InquiryStatusBadge status={inquiry.status} />
-                        </div>
-                        <p className="text-xs text-navy-400">
-                          {new Date(inquiry.created_at).toLocaleDateString(
-                            "en-US",
-                            {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            }
-                          )}
-                        </p>
-                        {inquiry.message && (
-                          <p className="text-sm text-navy-600 line-clamp-2">
-                            {inquiry.message}
-                          </p>
-                        )}
-                      </div>
-
-                      {/* Desktop layout */}
-                      <div className="hidden sm:grid grid-cols-12 gap-4 items-center">
-                        <div className="col-span-3">
-                          <p className="font-semibold text-navy-900 truncate">
-                            {inquiry.sender_name}
-                          </p>
-                        </div>
-                        <div className="col-span-3">
-                          <p className="text-sm text-navy-600 truncate">
-                            {inquiry.sender_email}
-                          </p>
-                        </div>
-                        <div className="col-span-3">
-                          <p className="text-sm text-navy-500">
-                            {new Date(inquiry.created_at).toLocaleDateString(
-                              "en-US",
-                              {
-                                month: "short",
-                                day: "numeric",
-                                year: "numeric",
-                              }
-                            )}
-                          </p>
-                        </div>
-                        <div className="col-span-3">
-                          <InquiryStatusBadge status={inquiry.status} />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </>
+          </div>
+        </section>
       )}
     </div>
-  );
-}
-
-function InquiryStatusBadge({ status }: { status: string }) {
-  const styles: Record<string, string> = {
-    new: "bg-teal-50 text-teal-700 border-teal-200",
-    read: "bg-navy-50 text-navy-600 border-navy-200",
-    replied: "bg-green-50 text-green-700 border-green-200",
-    archived: "bg-gray-50 text-gray-500 border-gray-200",
-  };
-
-  const style = styles[status] ?? styles.new;
-
-  return (
-    <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${style}`}
-    >
-      {status.charAt(0).toUpperCase() + status.slice(1)}
-    </span>
   );
 }

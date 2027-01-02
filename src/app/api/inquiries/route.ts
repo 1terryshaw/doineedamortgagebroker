@@ -5,15 +5,12 @@ import {
   shouldSilentDrop,
   isValidEmail,
   looksLikeBotContent,
-  effectiveForwardEmail,
+  INQUIRY_COLUMNS,
+  inquiryRecipient,
 } from "@/lib/inquiry-guard";
-import { shouldPitch, buildClaimPitchEmail } from "@/lib/claim-pitch";
-import { isSuppressed } from "@/lib/suppression";
+import { COUNTRY } from "@/lib/country";
 import { recordDelivery } from "@/lib/inquiry-delivery";
 import { SITE_URL } from "@/lib/constants";
-
-// Manual-bridge queue for inquiries to listings with no deliverable email.
-const ADMIN_EMAIL = "terry@doineedapro.com";
 
 export async function POST(request: NextRequest) {
   try {
@@ -53,25 +50,26 @@ export async function POST(request: NextRequest) {
 
     const supabase = await createServiceRoleClient();
 
-    // Fetch the listing first — disposition depends on whether it has a deliverable address.
-    const { data: listing } = await supabase
+    const { data: listing, error: lookupError } = await supabase
       .from("mortgage_listings")
-      .select(
-        "id, slug, name, email, owner_email, claimed, tier, subscription_tier, last_claim_pitch_at"
-      )
+      .select(INQUIRY_COLUMNS)
+      .eq("country", COUNTRY)
       .eq("id", listing_id)
       .single();
 
-    // ── Disposition (TDL #455): forward ONLY to a validated address, never raw listing.email ──
-    const fwdEmail = listing ? effectiveForwardEmail(listing) : null;
-    const isBot = looksLikeBotContent({ name, message, email });
-    const status = isBot ? "spam_review" : fwdEmail ? "new" : "needs_bridging";
+    const forwardTo = inquiryRecipient(listing);
+    if (lookupError || !listing || !forwardTo) {
+      return NextResponse.json(
+        { error: "This listing is not accepting inquiries." },
+        { status: 403 }
+      );
+    }
 
-    // Always store one disposition row — mortgage_inquiries is the ledger; nothing lost.
+    const status = looksLikeBotContent({ name, message, email }) ? "spam_review" : "new";
     const { data: inquiry, error: inquiryError } = await supabase
       .from("mortgage_inquiries")
       .insert({
-        listing_id: listing_id || null,
+        listing_id: listing.id,
         sender_name: name,
         sender_email: email,
         sender_phone: phone || null,
@@ -79,10 +77,10 @@ export async function POST(request: NextRequest) {
         message: message || "",
         status,
       })
-      .select()
+      .select("id")
       .single();
 
-    if (inquiryError) {
+    if (inquiryError || !inquiry) {
       console.error("Error inserting inquiry:", inquiryError);
       return NextResponse.json(
         { error: "Failed to submit inquiry. Please try again." },
@@ -91,7 +89,7 @@ export async function POST(request: NextRequest) {
     }
 
     // tdl455canary / SMOKE_TEST: skip real dispatch for test traffic; the disposition row still persists.
-    const testPrefix = (listing?.slug || "").startsWith("zz-test-") ? "[TEST] " : "";
+    const testPrefix = (listing.slug || "").startsWith("zz-test-") ? "[TEST] " : "";
     const smoke = /tdl455canary/i.test(email || "") || process.env.SMOKE_TEST === "1";
 
     // Quarantined spam: stored, never forwarded, never notified.
@@ -99,72 +97,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, id: inquiry.id, forwarded: false });
     }
 
-    // No deliverable address: surface to the admin manual-bridge queue, do not forward.
-    if (status === "needs_bridging") {
-      if (!smoke) {
-        const bridgeRes = await sendEmail({
-          to: ADMIN_EMAIL,
-          subject: `${testPrefix}[needs_bridging] inquiry for ${listing?.name || "unknown listing"}`,
-          html: `<p>An inquiry was received for a listing with no deliverable email (needs manual bridging).</p>
-                 <p><strong>From:</strong> ${name} (${email}${phone ? `, ${phone}` : ""})</p>
-                 <p><strong>Listing:</strong> ${listing?.name || listing_id}</p>
-                 <p><strong>Message:</strong> ${message || "(none)"}</p>`,
-          templateName: "inquiry_needs_bridging",
-          metadata: { inquiry_id: inquiry.id, listing_id },
-        });
-        // TDL #1296: record whether the manual-bridge notice actually went out.
-        await recordDelivery({
-          inquiryId: inquiry.id,
-          slug: listing?.slug || "",
-          forwardTo: null,
-          status: bridgeRes.success ? "needs_bridging" : "failed",
-          messageId: bridgeRes.id,
-          error: bridgeRes.error,
-        });
-      }
-      return NextResponse.json({ success: true, id: inquiry.id, forwarded: false });
-    }
-
-    // status === "new": forward to the VALIDATED address only.
-    const forwardTo = fwdEmail!;
-    const caslReady = !!(process.env.CASL_POSTAL_ADDRESS || "").trim();
-    let pitched = false;
-    let notifyRes: { success: boolean; id: string | null; error: string | null } | null = null;
-
+    let notifyRes: Awaited<ReturnType<typeof sendEmail>> | null = null;
     if (!smoke) {
-      // TDL #472 Lead-to-Claim: pitch an unclaimed + non-paying + not-recently-pitched +
-      // not-suppressed listing with a CASL claim-pitch email (CTA -> /signup); else the
-      // normal template notification. (US rows lack email, so this rarely fires.)
-      if (shouldPitch(listing!) && caslReady && !(await isSuppressed(forwardTo))) {
-        const pitch = buildClaimPitchEmail({
-          to: forwardTo,
-          slug: listing!.slug,
-          businessName: listing!.name,
-          inquirerName: name,
-          inquirerEmail: email,
-          inquirerPhone: phone,
-          mortgageType: mortgage_type,
-          message,
-          leadId: inquiry.id,
-        });
-        if (pitch) {
-          notifyRes = await sendEmail({
-            to: forwardTo,
-            subject: pitch.subject,
-            html: pitch.html,
-            text: pitch.text,
-            headers: pitch.headers,
-            templateName: "claim_pitch_forward",
-            metadata: { inquiry_id: inquiry.id, listing_id },
-          });
-          pitched = true;
-          await supabase
-            .from("mortgage_listings")
-            .update({ last_claim_pitch_at: new Date().toISOString() })
-            .eq("id", listing!.id);
-        }
-      }
-
       const { data: notificationTemplate, error: notificationTemplateError } =
         await supabase
           .from("mortgage_email_templates")
@@ -179,9 +113,9 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      if (!pitched && notificationTemplate) {
+      if (notificationTemplate) {
         const templateVars: Record<string, string> = {
-          broker_name: listing!.name,
+          broker_name: listing.name,
           inquirer_name: name,
           inquirer_email: email,
           inquirer_phone: phone || "Not provided",
@@ -209,9 +143,9 @@ export async function POST(request: NextRequest) {
       // TDL #1296: record the lead-forward outcome on the ledger row; [INQUIRY-ALERT] the operator on failure.
       await recordDelivery({
         inquiryId: inquiry.id,
-        slug: listing!.slug,
+        slug: listing.slug,
         forwardTo,
-        ownerEmail: listing!.owner_email,
+        ownerEmail: listing.owner_email,
         status: notifyRes?.success ? "sent" : "failed",
         messageId: notifyRes?.id,
         error: notifyRes ? notifyRes.error : "inquiry_notification template missing",
@@ -235,7 +169,7 @@ export async function POST(request: NextRequest) {
       if (confirmationTemplate) {
         const confirmVars: Record<string, string> = {
           inquirer_name: name,
-          broker_name: listing!.name,
+          broker_name: listing.name,
           mortgage_type: mortgage_type || "Not specified",
           sender_name: name,
           loan_type: mortgage_type || "Not specified",
@@ -254,7 +188,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    return NextResponse.json({ success: true, id: inquiry.id, forwarded: true, pitched });
+    return NextResponse.json({ success: true, id: inquiry.id, forwarded: notifyRes?.success === true });
   } catch (error) {
     console.error("Inquiry API error:", error);
     return NextResponse.json(

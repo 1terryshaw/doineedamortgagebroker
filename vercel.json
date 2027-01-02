@@ -1,3 +1,8 @@
 {
-  "framework": "nextjs"
+  "framework": "nextjs",
+  "git": {
+    "deploymentEnabled": {
+      "team-a/mortgage-no-free-leads-20270102": false
+    }
+  }
 }

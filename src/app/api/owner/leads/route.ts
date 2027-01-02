@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { INQUIRY_COLUMNS, inquiryRecipient } from "@/lib/inquiry-guard";
+import { COUNTRY } from "@/lib/country";
 import { cookies } from "next/headers";
 import { getActiveOwnerAuth } from "@/lib/auth";
 import { supabaseAdmin, LISTINGS_TABLE } from "@/lib/supabase-admin";
@@ -17,13 +19,18 @@ export async function GET() {
 
   const { data: listing, error: listingErr } = await supabaseAdmin
     .from(LISTINGS_TABLE)
-    .select("id, slug, owner_auth_token")
+    .select(INQUIRY_COLUMNS)
+    .eq("country", COUNTRY)
     .eq("slug", auth.slug)
     .eq("owner_auth_token", auth.token)
     .single();
 
   if (listingErr || !listing) {
     return NextResponse.json({ error: "Not authorized" }, { status: 401 });
+  }
+
+  if (!inquiryRecipient(listing)) {
+    return NextResponse.json({ error: "Inquiries unavailable" }, { status: 403 });
   }
 
   const { data: leads, error: leadsErr } = await supabaseAdmin
